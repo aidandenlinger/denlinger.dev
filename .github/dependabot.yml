@@ -16,7 +16,7 @@ updates:
     cooldown:
       default-days: 7
 
-  # Nix flake: pulls in node and pnpm
+  # Nix flake: pulls in node and npm
   - package-ecosystem: "nix"
     directory: "/"
     schedule:
@@ -28,7 +28,7 @@ updates:
     cooldown:
       default-days: 7
 
-  # Pnpm: Site building deps (ex astro)
+  # npm: Site building deps (ex astro)
   - package-ecosystem: "npm"
     directory: "/"
     schedule:

@@ -1,5 +1,0 @@
-minimumReleaseAge: 4320
-trustPolicy: no-downgrade
-allowBuilds:
-  esbuild: true
-  sharp: true
