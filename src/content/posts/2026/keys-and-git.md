@@ -2,6 +2,7 @@
 title: "Keys and Git: Why and How to Sign Your Commits and Use SSH Keys"
 description: "A crash course in SSH keys, GPG keys, and physical security keys (YubiKeys)"
 pubDatetime: 2026-11-30T10:55:13-08:00
+modDatetime: 2026-12-02T14:12:09-08:00
 tags:
   - technology
   - development
