@@ -2,6 +2,7 @@
 title: "init"
 description: "Who? What? Where? When? Why? How?"
 pubDatetime: 2026-11-09T13:49:55-08:00
+modDatetime: 2026-11-30T10:55:13-08:00
 tags: ["blogging"]
 featured: true
 ---
@@ -73,7 +74,9 @@ I will always be thinking and learning,
 and I want the freedom to upload a rough idea and slowly flesh it out,
 or entirely change my mind!
 To be communicate about this,
-I intend on having some form of [epistemic status] on posts
+I intend on having some form of [epistemic status]
+and/or [assumed audience]
+on posts where it's relevant
 to detail how fleshed out an idea is.
 Post edits can be tracked at this blog's [source repo].
 
@@ -90,3 +93,4 @@ I hope you found, or find, something you enjoyed.
 [epistemic status]: https://devonzuegel.com/epistemic-statuses-are-lazy-and-that-is-a-good-thing
 [source repo]: https://github.com/aidandenlinger/denlinger.dev
 [Seneca]: https://en.wikipedia.org/wiki/Docendo_discimus
+[assumed audience]: https://v4.chriskrycho.com/2018/assumed-audiences.html
