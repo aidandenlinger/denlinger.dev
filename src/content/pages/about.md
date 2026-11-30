@@ -23,6 +23,10 @@ I'm currently looking for my next problem to tackle.
 If you have an opportunity and would like to connect,
 please reach out on [LinkedIn]!
 
+If you'd like to chat about this blog,
+feel free to open a [GitHub Discussion]!
+I'd love to hear other people's thoughts.
+
 See the [init] post for more information about this blog.
 
 ---
@@ -45,4 +49,5 @@ or not."][GitHub Pages Privacy].
 [GitHub Pages]: https://docs.github.com/en/pages
 [GitHub Pages Privacy]: https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection
 [UCSD]: https://ucsd.edu/
-[LinkedIn]: https://www.linkedin.com/in/adenlinger/
+[LinkedIn]: https://www.linkedin.com/in/adenlinger
+[GitHub Discussion]: https://github.com/aidandenlinger/denlinger.dev/discussions
