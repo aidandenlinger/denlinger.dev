@@ -89,7 +89,7 @@ I hope you found, or find, something you enjoyed.
 [social brain]: https://devonzuegel.com/writing-for-an-audience-is-like-lifting-with-your-legs
 [CVE]: https://www.cve.org/
 [Digital Garden]: https://maggieappleton.com/garden-history
-[Learn in Public]: https://www.swyx.io/learn-in-public/
+[Learn in Public]: https://swyx.io/learn-in-public
 [epistemic status]: https://devonzuegel.com/epistemic-statuses-are-lazy-and-that-is-a-good-thing
 [source repo]: https://github.com/aidandenlinger/denlinger.dev
 [Seneca]: https://en.wikipedia.org/wiki/Docendo_discimus

@@ -49,5 +49,5 @@ or not."][GitHub Pages Privacy].
 [GitHub Pages]: https://docs.github.com/en/pages
 [GitHub Pages Privacy]: https://docs.github.com/en/pages/getting-started-with-github-pages/what-is-github-pages#data-collection
 [UCSD]: https://ucsd.edu/
-[LinkedIn]: https://www.linkedin.com/in/adenlinger/
+[LinkedIn]: https://www.linkedin.com/in/adenlinger
 [GitHub Discussion]: https://github.com/aidandenlinger/denlinger.dev/discussions
