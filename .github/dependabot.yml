@@ -46,3 +46,8 @@ updates:
       default-days: 7
       # Wait for a semver version to mature before adopting it
       semver-major-days: 30
+    ignore:
+      # Align major version with upstream,
+      # otherwise merging changes is very annoying
+      - dependency-name: "prettier-plugin-astro"
+        versions: [">=1.0.0"]
