@@ -377,6 +377,12 @@ so I've found the [Arch wiki SSH keys] page
 to be a very helpful guide
 in reminding me which options to use
 and walking through key options.
+Given the [NSA advisory about `ed25519`/`P-256` encryption][NSA advisory],
+the `mldsa44-ed25519` key type would be
+the post-quantum key type to pick if you can,
+but it doesn't look like Git forges support it yet
+[since the keyype was only added in October 2026][OpenSSH 10.6].
+RSA-3072 seems to be a reasonable stopgap until then.
 Mozilla also maintains [OpenSSH guidelines][Mozilla OpenSSH],
 including a section on [key generation][Mozilla OpenSSH keygen].
 You'll then upload your public key to your forge
@@ -462,6 +468,14 @@ but it doesn't seem as widely used or supported right now.
 
 I found the [YubiKey docs for creating `ed25519-sk` keys][YubiKey ssh]
 to be great!
+Right now, you cannot generate a
+[post-quantum or RSA SSH key on a YubiKey][ssh-keygen FIDO].
+I'm not sure if an `ed25519-sk` YubiKey
+is better or worse than a software RSA or post-quantum SSH key
+given the [NSA advisory].
+I'm sticking with my `ed25519-sk` key for now
+until material attacks on `ed25519` are revealed,
+as I value the hardware protection.
 Here are some additional things I found useful:
 
 - The docs mention this, but to reiterate for my own future reference:
@@ -752,6 +766,9 @@ In my experience, [GPG] is an intimidating piece of software.
 I greatly appreciate the [Arch Wiki's Usage section][arch GPG]
 as a great basic tutorial on creating a key
 and a showcase of basic commands.
+Given the [NSA advisory] and your level of paranoia,
+consider going with an RSA-3072 or ECC P-384 key
+until [post-quantum keys are available](#future-developments).
 
 Once you've created a key, you need to tell git to use it.
 In your git configuration, set [`user.signingKey`] to your key's fingerprint,
@@ -835,16 +852,17 @@ which is very appreciated.
 Some notes:
 
 - I used an ed25519 key instead of the RSA key they recommended.
-  I am not nearly knowledgeable enough in this realm
-  to understand what the tradeoff is.
-  [GPG made it their default key type in 2.3.0][gpg 2.3.0 release],
+  I made this choice before the [NSA advisory came out][NSA advisory].
+  While I highly doubt my commit signatures are under threat
+  by a [nation-state actor][nation-state threats],
+  I'm also the guy who has a YubiKey in the first place,
+  so I'd like to use the best keys I can.
+  I'll likely rotate my keys to RSA-3072 soon as a stopgap.
+  If you care first and foremost about signing performance,
+  [GPG made ed25519 their default key type in 2.3.0][gpg 2.3.0 release],
   and there's a conversation
-  at the community [YubiKey Guide weighing RSA vs ed25519][Yubikey guide rsa default].
-  From what I can tell, from a security perspective they're both fine
-  (as long as you're using the correct RSA key length),
-  but ed25519 is newer and can be more performant.
-  I'm not connecting to old servers,
-  so I was wanted to take the ed25519 leap.
+  at the community [YubiKey Guide weighing RSA vs ed25519][Yubikey guide rsa default],
+  but keep in mind these conversations were before the [NSA advisory].
 
 - YubiKey's documentation recommends against generating a key on the YubiKey.
   This is because if you generate it on the YubiKey,
@@ -887,16 +905,16 @@ cryptographic primitives that are resistant
 to analysis by quantum computers.
 As far as we publicly know,
 [Q-Day] is not here yet.
-Depending on how you feel about the
-[recent AI math breakthroughs][mathematicians are we cooked] though,
-[maybe it's already happened][claude are we cooked],
-or [maybe we're][do we even know what we're reading]
-[in an unrealistic hype cycle][hype cooldown].
-But for now, let's assume the internet isn't e-waste.
+However, the [NSA advisory]
+puts a ticking clock on ed25519 cryptography.
+Depending on your level of paranoia,
+it seems like you should be using RSA-3072 or ECC P-384 as a stopgap
+if you can't already use PQC algorithms.
 
-These cryptographic algorithms exist,
+PQC algorithms exist,
 but we're currently [in a migration period][pqcc state of migration]
-as they get implemented.
+as they get implemented for signatures.
+If you can use them, you should!
 
 Since YubiKeys and TPMs are hardware devices,
 they can't get a software update to perform PQC algorithms.
@@ -970,10 +988,6 @@ and be prepared to rotate them.
 [windows 10 ewaste]: https://www.404media.co/the-end-of-windows-10-support-is-an-e-waste-disaster-in-the-making/
 [Secure Enclave]: https://support.apple.com/guide/security/the-secure-enclave-sec59b0b31ff/web
 [keylogger]: https://en.wikipedia.org/wiki/Keylogger
-[claude are we cooked]: https://www.theguardian.com/technology/2026/nov/28/ai-artificial-intelligence-encryption-global-chaos
-[mathematicians are we cooked]: https://scottaaronson.blog/?p=10379
-[hype cooldown]: https://infosec.exchange/@sophieschmieg/117695044662080494
-[do we even know what we're reading]: https://scottaaronson.blog/?p=10387
 [Nitrokey]: https://www.nitrokey.com/
 [passkey]: https://www.passkeys.com/
 [mfa]: https://en.wikipedia.org/wiki/Multi-factor_authentication
@@ -1036,3 +1050,7 @@ and be prepared to rotate them.
 [Codeberg upload GPG key]: https://docs.codeberg.org/security/gpg-key/
 [`nCryptAgent`]: https://github.com/unreality/nCryptAgent
 [security theater]: https://en.wikipedia.org/wiki/Security_theater
+[NSA advisory]: https://words.filippo.io/nsa-advisory/
+[nation-state threats]: https://www.cisa.gov/topics/cyber-threats-and-advisories/nation-state-cyber-actors
+[ssh-keygen FIDO]: https://man.openbsd.org/ssh-keygen.1#FIDO_AUTHENTICATOR
+[OpenSSH 10.6]: https://www.openssh.org/txt/release-10.6
