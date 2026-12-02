@@ -947,7 +947,7 @@ and be prepared to rotate them.
 [HTTPS auth]: https://docs.github.com/en/get-started/git-basics/about-remote-repositories#cloning-with-https-urls
 [gitcredentials]: https://git-scm.com/docs/gitcredentials
 [gh cred-helper]: https://cli.github.com/manual/gh_auth_setup-git
-[expiring tokens]: https://github.blog/changelog/2026-10-21-github-cli-opt-in-to-expiring-auto-refreshing-oauth-tokens/
+[expiring tokens]: https://blog.github.com/changelog/2026-10-21-github-cli-opt-in-to-expiring-auto-refreshing-oauth-tokens/
 [gh session tracking]: https://github.com/cli/cli/issues/11420
 [PATs]: https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens
 [principle of least privilege]: https://en.wikipedia.org/wiki/Principle_of_least_privilege
@@ -981,7 +981,7 @@ and be prepared to rotate them.
 [`tag.gpgSign`]: https://git-scm.com/docs/git-config#Documentation/git-config.txt-taggpgSign
 [`push.gpgSign`]: https://git-scm.com/docs/git-config#Documentation/git-config.txt-pushgpgSign
 [codeberg push sign]: https://codeberg.org/forgejo/forgejo/issues/7963
-[github push attribution]: https://github.blog/changelog/2026-10-12-push-attribution-public-preview/
+[github push attribution]: https://blog.github.com/changelog/2026-10-12-push-attribution-public-preview/
 [threat model]: https://www.privacyguides.org/en/basics/threat-modeling/
 [TPM]: https://en.wikipedia.org/wiki/Trusted_Platform_Module
 [Windows 11 TPM]: https://techcommunity.microsoft.com/blog/windows-itpro-blog/tpm-2-0-%e2%80%93-a-necessity-for-a-secure-and-future-proof-windows-11/4339066
@@ -1032,7 +1032,7 @@ and be prepared to rotate them.
 [arch GPG]: https://wiki.archlinux.org/title/GnuPG#Usage
 [jj autosign]: https://docs.jj-vcs.dev/latest/config/#automatically-signing-commits
 [jj verify]: https://docs.jj-vcs.dev/latest/config/#commit-signature-verification
-[GitHub historic signatures]: https://github.blog/changelog/2022-05-31-improved-verification-of-historic-git-commit-signatures/
+[GitHub historic signatures]: https://blog.github.com/changelog/2022-05-31-improved-verification-of-historic-git-commit-signatures/
 [`keytotpm`]: https://www.gnupg.org/documentation/manuals/gnupg/OpenPGP-Key-Management.html#index-keyedit_003akeytotpm
 [gpg tpm post]: https://gnupg.org/blog/20210315-using-tpm-with-gnupg-2.3.html
 [Secretive GPG]: https://github.com/maxgoedjen/secretive/issues/63
