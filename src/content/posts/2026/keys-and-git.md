@@ -2,7 +2,7 @@
 title: "Keys and Git: Why and How to Sign Your Commits and Use SSH Keys"
 description: "A crash course in SSH keys, GPG keys, and physical security keys (YubiKeys)"
 pubDatetime: 2026-11-30T10:55:13-08:00
-modDatetime: 2026-12-02T14:12:09-08:00
+modDatetime: 2026-12-03T15:40:40-08:00
 tags:
   - technology
   - development
@@ -174,6 +174,22 @@ and then insert that key into the TPM.
 This allows you to recover the key onto a different device,
 but it also means the private key can be stolen via the backup.
 
+A con of TPMs is since they're hardware,
+current chips will not support newer algorithm families
+like [post-quantum cryptography](#future-developments-post-quantum-cryptography).
+TPMs can receive updates from vendors,
+but these are largely to fix issues in existing features.
+For an entirely new class of algorithms,
+you shouldn't expect to receive an update to your TPM.
+In this case,
+you'll need to make the choice of
+using a PQC key outside of hardware
+where the private key is more vulnerable,
+using a weaker class of algorithm for your keys,
+or upgrading your hardware.
+A new security key would be a cost-effective way to upgrade
+rather than replacing an entire computer!
+
 #### Hardware Security Key (YubiKey)
 
 A hardware security key serves the same purpose as a TPM (for our use case),
@@ -204,6 +220,28 @@ since you need to stop and touch the key.
 
 Finally, the inherent joy of plugging in a "key"
 to "start up" your computer cannot be understated.
+
+A con of hardware physical keys
+is that they're limited
+by the cryptographic algorithms the hardware can support,
+similar to TPMs.
+[YubiKey firmware is not upgradable]
+(which is a feature to limit the access attackers could have),
+which means if there was a new algorithm family your key could handle,
+there's no way to add support.
+This means that you will need new YubiKeys
+to support [post-quantum cryptography (PQC)](#future-developments-post-quantum-cryptography).
+I think the protection of storing your private key in hardware
+is currently worth the tradeoff of not supporting PQC yet,
+but the tradeoff on this is quickly changing.
+
+[NitroKey firmware is upgradable].
+They make no promises that current keys will support PQC,
+[but they do keep it in mind as a possibility][NitroKey 3 PCQ].
+Keep in mind that buying a key that can be updated
+does introduce an additional route for attackers to exploit
+if they have physical access to the key.
+This may or may not be a part of your [threat model].
 
 It's best practice to have at least two security keys,
 and to register both with working credentials.
@@ -250,6 +288,82 @@ on my keyring for my phone and other devices.
 > but there is a benefit to the YubiKey
 > being a completely separate, removable device
 > that never exposes the passkey to the operating system.
+
+### Future Developments (Post-Quantum Cryptography)
+
+The biggest shakeup coming to this world
+is [post-quantum cryptography] (PQC),
+cryptographic primitives that are resistant
+to analysis by quantum computers.
+As far as we publicly know,
+[Q-Day] is not here yet.
+However, the December 2026 [NSA advisory]
+and [state-sponsored vagueposting][anthropic statement on PQC]
+implies that the timeline for moving off of
+RSA and elliptic-curve cryptography (including ECC and ed25519)
+is sooner than expected.
+(I wrapped up the first version of this article on November 30th,
+so this was a fun December surprise :p )
+
+For this use case
+(authenticating via SSH
+and signing git commits)…
+unless you're being targeted by a nation-state actor,
+you're going to be fine.
+But be ready to migrate in the future!
+
+The main concern, from my understanding, is
+[harvest-now-decrypt-later][NSA advisory] attacks,
+where traffic between computers can be captured
+and held until the cryptography is broken
+and the traffic can be decrypted.
+So the tunnels that carry our encrypted internet traffic
+need to be post quantum first,
+then the focus can shift to authentication and signature support.
+GitHub already supports
+post-quantum SSH key exchange
+([`sntrup761x25519-sha512`] in September 2025
+and [`mlkem768x25519-sha256`] in October 2026)
+which is the tunnel where keys are exchanged,
+and you've likely been using it already.
+They don't support
+[post quantum SSH keys][GitHub PQC SSH key] yet,
+but the keys themselves are not as urgent,
+and support will come.
+[Signature algorithms are in the same boat][openssh PCQ faq]:
+PQC algorithms aren't ready yet,
+they're not as urgent right now,
+they will come.
+Be ready to migrate [once support is ready][pqcc state of migration],
+but the advisories are aimed more those who can update these systems
+so everyone else can start using PQC.
+
+At the same time,
+you're here reading an article about cryptography,
+so if you're anything like me you want to hurry up
+and use the best keys possible right now!
+Depending on your level of paranoia
+and if you believe in [Filippo's reading of the warning][NSA advisory],
+it seems like you should be using RSA-3072 or ECC P-384 as a stopgap.
+I personally migrated my existing ed25519 keys
+(which uses a 256-bit elliptic curve)
+to RSA-3074
+with the idea of no harm, no foul.
+I wanted to avoid ECC encryption,
+but in hindsight if I were to do it again
+I think I would've picked P-384 for the smaller signatures.
+
+Once PQC algorithms are standardized and available,
+we'll all need to migrate to them,
+so be ready for a migration in the next few ~~years~~ months…? :)
+[PQC YubiKeys] are in beta,
+and once they're launched
+and support for auth and signatures have landed
+I plan on migrating.
+
+In general, you'll want to check in every few ~~years~~ months…?
+and see if your keys are following current standards.
+Be prepared to rotate them to newer algorithm families.
 
 ## Authenticating to Git Forges
 
@@ -326,35 +440,67 @@ to manage both git signing and SSH.
 The other way of only using one key,
 [using an SSH key to sign your commits](#why-not-sign-commits-with-an-ssh-key),
 seems to be more common and easier to set up.
-I'd personally only use one key if I had a compelling reason to,
-and as much as I love messing around with configuration,
-I haven't found a good reason to.
+I personally like keeping the two use cases
+(authentication and signing)
+separate
+so that I can rotate and change my SSH keys
+without messing with my GPG setup,
+and have an easier setup experience.
 
-> [!TIP]- Tips for Using a GPG Key for SSH Authentication
->
-> So all this being said,
-> I've researched how to use a GPG key as an SSH key,
-> but I haven't done it myself and don't have the desire to.
->
-> The GPG manual has information on
-> the three things I believe you need to do:
->
-> - [Enable `gpg-agent` and `SSH_AUTH_SOCK` at login][enable gpg-agent]
->   so SSH can access your keys
->   - If you're using [`home-manager`],
->     you can use `services.gpg-agent.enableSshSupport`!
-> - Add the [`enable-ssh-support` option][gpg-agent ssh] to your `gpg-agent.conf`
->   - `services.gpg-agent.enableSshSupport` covers this too!
-> - Add the [`Use-for-ssh` `KEYATTR`][gpg-agent ssh]
->   to the keys you want to use for SSH
->   - I found the official docs to be weak here in explaining how to do this.
->     This [Stack Exchange thread][gpg for ssh] seemed useful.
->   - Older docs
->     (and, at time of writing, `home-manager`'s `services.gpg-agent.sshKeys`)
->     use an `sshcontrol` file.
->     The docs said [`sshcontrol` is deprecated][gpg-agent ssh].
->
-> You can get your public SSH key using [`--export-ssh-key`][gpg export ssh].
+~~I'd personally only use one key if I had a compelling reason to,
+and as much as I love messing around with configuration,
+I haven't found a good reason to.~~
+
+Unfortunately,
+[I found a good reason to use a GPG key for SSH][NSA advisory].
+I wish I knew for certain which algorithms are weaker
+and if I really need to be avoiding ed25519.
+But to be safe,
+I wanted to use RSA-3072 for my SSH key
+and keep it on my YubiKey.
+[SSH FIDO2 keys only support 256-bit elliptic curve cryptography](#on-a-security-key-yubikey),
+so utilizing GPG seemed like the best way to do this
+since I was migrating my GPG key to RSA-3072 anyways.
+
+After [creating my key](#creating-and-managing-gpg-keys),
+these are the three things I needed to do:
+
+- [Enable `gpg-agent` and `SSH_AUTH_SOCK` at login][enable gpg-agent]
+  so SSH can access your keys
+  - If you're using [`home-manager`],
+    you can use `services.gpg-agent.enableSshSupport`!
+
+- Add the [`enable-ssh-support` option][gpg-agent ssh] to your `gpg-agent.conf`
+  - `services.gpg-agent.enableSshSupport` covers this too!
+
+- If you're not using a physical security key,
+  whose keys are always scanned for SSH access,
+  you must add the [`Use-for-ssh` `KEYATTR`][gpg-agent ssh]
+  to the keys you want to use for SSH
+  - I found the official docs to be weak here in explaining how to do this.
+    This [Stack Exchange thread][gpg for ssh] seemed useful.
+  - Older docs
+    (and, at time of writing, `home-manager`'s `services.gpg-agent.sshKeys`)
+    use an `sshcontrol` file.
+    The docs say that [`sshcontrol` is deprecated][gpg-agent ssh].
+
+You can get your public SSH key
+to upload to your forge
+using [`--export-ssh-key`][gpg export ssh].
+
+After testing that SSH worked,
+I ran [`ykman openpgp keys set-touch aut cached`][`ykman openpgp keys set-touch`]
+to test forcing touch for authentication.
+Once I validated _that_ worked,
+I ran [`ykman openpgp keys set-touch aut cached-fixed`][`ykman openpgp keys set-touch`]
+to enforce that no one can turn off touch without wiping the YubiKey.
+(I used `cached`
+to allow me to perform multiple SSH actions
+for a short window after touching.
+If you want to touch for every operation,
+use `on` and `fixed` instead,
+but I'd say try out `on` for a few days
+before fixing it to see how you like it.)
 
 ### Creating and Managing SSH Keys
 
@@ -378,12 +524,13 @@ so I've found the [Arch wiki SSH keys] page
 to be a very helpful guide
 in reminding me which options to use
 and walking through key options.
-Given the [NSA advisory about `ed25519`/`P-256` encryption][NSA advisory],
+Given the recent [NSA advisory][NSA advisory],
 the `mldsa44-ed25519` key type would be
-the post-quantum key type to pick if you can,
-but it doesn't look like Git forges support it yet
-[since the keyype was only added in October 2026][OpenSSH 10.6].
-RSA-3072 seems to be a reasonable stopgap until then.
+the post-quantum key type to pick if your git forge supports it.
+It doesn't look like [many Git forges support it yet][GitHub PQC SSH key]
+[since the key type was only added in October 2026][OpenSSH 10.6].
+[RSA-3072 seems to be a reasonable stopgap until then][NSA advisory]
+if you want to use the NSA's recommendation.
 Mozilla also maintains [OpenSSH guidelines][Mozilla OpenSSH],
 including a section on [key generation][Mozilla OpenSSH keygen].
 You'll then upload your public key to your forge
@@ -454,6 +601,11 @@ I'm not sure what the best Windows route is.
 [`nCryptAgent`] seems like the closest Secretive alternative,
 but it doesn't seem as widely used or supported right now.
 
+When considering the key types that your TPM can generate,
+you may want to read up
+on the recent [post-quantum cryptography advisory](#future-developments-post-quantum-cryptography),
+but also keep in mind it's a bit excessive to worry about it now :)
+
 > [!INFO] Native macOS Support
 >
 > There are [cool][ssh native macOS post] [blogposts][ssh native macOS gist]
@@ -467,16 +619,28 @@ but it doesn't seem as widely used or supported right now.
 
 #### On a Security Key (YubiKey)
 
+Right now, you cannot generate a
+[post-quantum or RSA FIDO2 SSH key on a YubiKey][ssh-keygen FIDO].
+The only options are `ed25519-sk` and `edcsa-sk`,
+which are both 256-bit elliptic curve algorithms.
+Depending on your paranoia about the December [NSA advisory],
+you may want to avoid these algorithms for now.
+I'm currently
+[using a GPG key for SSH authentication instead](#why-not-use-a-gpg-key-for-ssh-authentication)
+so that I can use a hardware RSA-3072 or ECC P-384 key for SSH
+while I wait for [post-quantum cryptography support](#future-developments-post-quantum-cryptography).
+
+Another option that matches with the NSA stopgaps recommendations
+is using [SSH over PIV][YubiKey PIV setup].
+Use the [`-A {ECCP384, RSA3072, RSA4096}` option
+when generating your key with `yubico-piv-tool generate`][`yubico-piv-tool generate`].
+The only reason I didn't do this
+is because I'm already familiar with GPG and didn't want to learn PIV,
+but either of these options should be equivalent.
+
+When I was using an `ed25519-sk` key,
 I found the [YubiKey docs for creating `ed25519-sk` keys][YubiKey ssh]
 to be great!
-Right now, you cannot generate a
-[post-quantum or RSA SSH key on a YubiKey][ssh-keygen FIDO].
-I'm not sure if an `ed25519-sk` YubiKey
-is better or worse than a software RSA or post-quantum SSH key
-given the [NSA advisory].
-I'm sticking with my `ed25519-sk` key for now
-until material attacks on `ed25519` are revealed,
-as I value the hardware protection.
 Here are some additional things I found useful:
 
 - The docs mention this, but to reiterate for my own future reference:
@@ -768,8 +932,14 @@ I greatly appreciate the [Arch Wiki's Usage section][arch GPG]
 as a great basic tutorial on creating a key
 and a showcase of basic commands.
 Given the [NSA advisory] and your level of paranoia,
-consider going with an RSA-3072 or ECC P-384 key
-until [post-quantum keys are available](#future-developments).
+you may want to consider going with an RSA-3072 or ECC P-384 key
+instead of the default ed25519 key
+until [post-quantum keys are available](#future-developments-post-quantum-cryptography).
+Avoiding ed25519
+is based off a [subjective reading of the advisory][NSA advisory] though,
+so make the choice that you're happiest with,
+and keep in mind that worrying about this
+for signatures is very preemptive :)
 
 Once you've created a key, you need to tell git to use it.
 In your git configuration, set [`user.signingKey`] to your key's fingerprint,
@@ -852,18 +1022,17 @@ which is very appreciated.
 
 Some notes:
 
-- I used an ed25519 key instead of the RSA key they recommended.
-  I made this choice before the [NSA advisory came out][NSA advisory].
-  While I highly doubt my commit signatures are under threat
-  by a [nation-state actor][nation-state threats],
-  I'm also the guy who has a YubiKey in the first place,
-  so I'd like to use the best keys I can.
-  I'll likely rotate my keys to RSA-3072 soon as a stopgap.
+- If you use RSA, do not use an RSA key size lower than 3072!
+  YubiKey's documentation is based on an older version of `gpg`
+  where 2048 was the default size.
+  [RSA-3072 is the minimum that's recommended now][NSA advisory]
+  and is the new `gpg` default.
   If you care first and foremost about signing performance,
   [GPG made ed25519 their default key type in 2.3.0][gpg 2.3.0 release],
   and there's a conversation
-  at the community [YubiKey Guide weighing RSA vs ed25519][Yubikey guide rsa default],
-  but keep in mind these conversations were before the [NSA advisory].
+  at the community [YubiKey Guide weighing RSA vs ed25519][Yubikey guide rsa default].
+  Keep in mind these conversations were before the [NSA advisory],
+  and you should make up your own mind on if you want to avoid ed25519.
 
 - YubiKey's documentation recommends against generating a key on the YubiKey.
   This is because if you generate it on the YubiKey,
@@ -877,6 +1046,24 @@ Some notes:
   (or in the cryptographic algorithm),
   the private key cannot be stolen.
   It's a choice that's up to you!
+
+- YubiKey's documentation also exports the master key to the device.
+  This key allows you to make new subkeys
+  and extend the expiry date.
+  You could instead choose to create a sign only subkey
+  and store that to the YubiKey,
+  and export the master key elsewhere.
+  This way, the YubiKey cannot renew itself,
+  and you must import the master key from that backup
+  to extend the YubiKey's signing permissions.
+  This puts a higher bar on protecting the backup,
+  and keeps your key off device,
+  so it's another choice for you to make.
+  Personally, if it's a key I'm backing up off-device anyways,
+  I'll only put subkeys on the YubiKey.
+  If you're generating the key on device,
+  this isn't a choice to make,
+  since the master key can't leave the YubiKey.
 
 - To find and use the YubiKey on a new device,
   you must first [add the public key to that device's keyring][import key].
@@ -897,39 +1084,6 @@ Some notes:
   as I'm fine with signing not requiring touch,
   but enforcing touch when those signed commits
   are being pushed off of my machine.
-
-## Future Developments
-
-The biggest shakeup coming to this world
-is [post-quantum cryptography] (PQC),
-cryptographic primitives that are resistant
-to analysis by quantum computers.
-As far as we publicly know,
-[Q-Day] is not here yet.
-However, the [NSA advisory]
-puts a ticking clock on ed25519 cryptography.
-Depending on your level of paranoia,
-it seems like you should be using RSA-3072 or ECC P-384 as a stopgap
-if you can't already use PQC algorithms.
-
-PQC algorithms exist,
-but we're currently [in a migration period][pqcc state of migration]
-as they get implemented for signatures.
-If you can use them, you should!
-
-Since YubiKeys and TPMs are hardware devices,
-they can't get a software update to perform PQC algorithms.
-[PQC YubiKeys] are in beta!
-But, you'll need new hardware
-if you want hardware devices using PQC.
-
-Once PQC algorithms are standardized and available,
-we will all need to migrate to using them,
-so be ready for a migration in the next few years :)
-
-In general, you'll want to check in every few years
-and see if your keys are following current standards,
-and be prepared to rotate them.
 
 [git]: https://git-scm.com/
 [jujutsu]: https://www.jj-vcs.dev
@@ -1052,6 +1206,15 @@ and be prepared to rotate them.
 [`nCryptAgent`]: https://github.com/unreality/nCryptAgent
 [security theater]: https://en.wikipedia.org/wiki/Security_theater
 [NSA advisory]: https://words.filippo.io/nsa-advisory/
-[nation-state threats]: https://www.cisa.gov/topics/cyber-threats-and-advisories/nation-state-cyber-actors
 [ssh-keygen FIDO]: https://man.openbsd.org/ssh-keygen.1#FIDO_AUTHENTICATOR
 [OpenSSH 10.6]: https://www.openssh.org/txt/release-10.6
+[Yubikey firmware is not upgradable]: https://support.yubico.com/s/article/YubiKey-firmware-is-not-upgradable
+[anthropic statement on PQC]: https://www.anthropic.com/news/joint-statement-post-quantum-cryptography
+[openssh PCQ faq]: https://www.openssh.org/pq.html
+[NitroKey firmware is upgradable]: https://docs.nitrokey.com/nitrokeys/nitrokey3/firmware-update#downgrade-protection
+[NitroKey 3 PCQ]: https://github.com/Nitrokey/nitrokey-3-firmware/issues/556#issuecomment-2505798209
+[GitHub PQC SSH key]: https://github.com/orgs/community/discussions/214623
+[YubiKey PIV setup]: https://developers.yubico.com/PIV/Guides/SSH_with_PIV_and_PKCS11.html
+[`yubico-piv-tool generate`]: https://developers.yubico.com/yubico-piv-tool/Actions/key_generation.html
+[`sntrup761x25519-sha512`]: https://blog.github.com/engineering/platform-security/post-quantum-security-for-ssh-access-on-github/
+[`mlkem768x25519-sha256`]: https://blog.github.com/changelog/2026-09-22-security-improvements-for-ssh/
