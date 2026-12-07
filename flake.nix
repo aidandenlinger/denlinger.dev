@@ -36,6 +36,15 @@
             cargoHash = "sha256-7MtuBGb4FgUIj6nHViEqg9lwsDGH5zGNsbucblnLu3M=";
           };
 
+          custom_pnpm_bin = pkgs.callPackage ./pnpm-bin.nix {
+            version = currentVersion;
+            hashes = {
+              # get with `nix store prefetch-file --json --hash-type sha256 <url>`
+              "x86_64-linux" = "sha256-OQSV6Yrb7X/wDYwoKNaO45rQtb2VSQ4eG+dF5f27dyM=";
+              "aarch64-darwin" = "sha256-QIWqxSnGWD0OaAUHmkgm+uxPHb98a1vOsXi633tY1Ik=";
+            };
+          };
+
           pkgsWithPnpmOverlay = import inputs.nixpkgs {
             inherit system;
             overlays = [
@@ -51,12 +60,25 @@
           };
         in
         {
-          devShells.default = pkgs.mkShellNoCC {
-            packages = with pkgsWithPnpmOverlay; [
-              nodejs_26
-              pnpm_12
-              just
-            ];
+          devShells = {
+            default = pkgs.mkShellNoCC {
+              packages = with pkgsWithPnpmOverlay; [
+                nodejs_26
+                pnpm_12
+                just
+              ];
+            };
+
+            # Again, temporary devshell
+            # there's almost certainly a nicer way to do this without repeating myself
+            # but this is intended to be temporary anyways
+            pnpm-bin = pkgs.mkShellNoCC {
+              packages = with pkgs; [
+                nodejs_26
+                custom_pnpm_bin
+                just
+              ];
+            };
           };
 
           # Formatting/linting the files prettier doesn't
