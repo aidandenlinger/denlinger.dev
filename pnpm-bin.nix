@@ -57,11 +57,5 @@ stdenvNoCC.mkDerivation (finalAttrs: {
 
     ln -s "$out"/bin/pnpm "$out"/bin/pn
     ln -s "$out"/bin/pnpx "$out"/bin/pnx
-  ''
-  + lib.optionalString (stdenvNoCC.buildPlatform.canExecute stdenvNoCC.hostPlatform) ''
-    installShellCompletion --cmd pnpm \
-      --bash <("$out"/bin/pnpm completion bash) \
-      --fish <("$out"/bin/pnpm completion fish) \
-      --zsh <("$out"/bin/pnpm completion zsh)
   '';
 })
