@@ -1,4 +1,5 @@
 {
+  stdenv,
   stdenvNoCC,
   fetchurl,
   lib,
@@ -33,7 +34,10 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     installShellFiles
     makeWrapper
   ]
-  ++ lib.optionals stdenvNoCC.hostPlatform.isLinux [ autoPatchelfHook ];
+  ++ lib.optionals stdenvNoCC.hostPlatform.isLinux [
+    autoPatchelfHook
+    (lib.getLib stdenv.cc.cc)
+  ];
 
   # Already stripped
   dontStrip = true;
