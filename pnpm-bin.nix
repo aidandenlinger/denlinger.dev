@@ -36,7 +36,7 @@ stdenvNoCC.mkDerivation (finalAttrs: {
   ]
   ++ lib.optionals stdenvNoCC.hostPlatform.isLinux [
     autoPatchelfHook
-    (lib.getLib stdenv.cc.cc)
+    stdenv.cc.cc.libgcc
   ];
 
   # Already stripped
