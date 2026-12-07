@@ -5,6 +5,7 @@
   autoPatchelfHook,
   installShellFiles,
   makeWrapper,
+  versionCheckHook,
 
   version,
   hashes,
@@ -58,4 +59,9 @@ stdenvNoCC.mkDerivation (finalAttrs: {
     ln -s "$out"/bin/pnpm "$out"/bin/pn
     ln -s "$out"/bin/pnpx "$out"/bin/pnx
   '';
+
+  doInstallCheck = true;
+  nativeInstallCheckInputs = [ versionCheckHook ];
+
+  meta.mainProgram = "pnpm";
 })
