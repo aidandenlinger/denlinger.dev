@@ -2,7 +2,7 @@
 title: "Keys and Git: Why and How to Sign Your Commits and Use SSH Keys"
 description: "A crash course in SSH keys, GPG keys, and physical security keys (YubiKeys)"
 pubDatetime: 2026-11-30T10:55:13-08:00
-modDatetime: 2026-12-03T15:40:40-08:00
+modDatetime: 2026-12-07T07:52:38-08:00
 tags:
   - technology
   - development
@@ -531,8 +531,6 @@ It doesn't look like [many Git forges support it yet][GitHub PQC SSH key]
 [since the key type was only added in October 2026][OpenSSH 10.6].
 [RSA-3072 seems to be a reasonable stopgap until then][NSA advisory]
 if you want to use the NSA's recommendation.
-Mozilla also maintains [OpenSSH guidelines][Mozilla OpenSSH],
-including a section on [key generation][Mozilla OpenSSH keygen].
 You'll then upload your public key to your forge
 ([GitHub][GitHub add ssh key], [Codeberg][Codeberg add ssh key])
 to associate it with your account,
@@ -1159,8 +1157,6 @@ Some notes:
 [Arch wiki SSH keys]: https://wiki.archlinux.org/title/SSH_keys
 [arch ssh multi-key]: https://wiki.archlinux.org/title/SSH_keys#Managing_multiple_keys
 [arch ssh-agent]: https://wiki.archlinux.org/title/SSH_keys#ssh-agent
-[Mozilla OpenSSH]: https://infosec.mozilla.org/guidelines/openssh
-[Mozilla OpenSSH keygen]: https://infosec.mozilla.org/guidelines/openssh#key-generation
 [`ssh-agent`]: https://man.openbsd.org/ssh-agent.1
 [alarm fatigue]: https://en.wikipedia.org/wiki/Alarm_fatigue
 [KeePassXC ssh-agent]: https://keepassxc.org/docs/KeePassXC_UserGuide#_ssh_agent_integration
