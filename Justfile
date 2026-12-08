@@ -33,4 +33,4 @@ fix: install-deps
 # for the cross platform trick!
 [private]
 @date-macos:
-    date --iso-8601=seconds | pbcopy
+    date --iso-8601=seconds | tr -d '\n' | pbcopy

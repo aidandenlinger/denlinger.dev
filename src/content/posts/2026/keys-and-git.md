@@ -2,7 +2,7 @@
 title: "Keys and Git: Why and How to Sign Your Commits and Use SSH Keys"
 description: "A crash course in SSH keys, GPG keys, and physical security keys (YubiKeys)"
 pubDatetime: 2026-11-30T10:55:13-08:00
-modDatetime: 2026-12-07T07:52:38-08:00
+modDatetime: 2026-12-07T23:11:36-08:00
 tags:
   - technology
   - development
@@ -21,8 +21,13 @@ tags:
 > while having a good developer experience,
 > it isn't to create the perfect
 > or most secure setup.
-> I find the meat of the article to be in explaining my choices,
-> i.e. [why I sign with GPG keys instead of SSH keys](#why-not-sign-commits-with-an-ssh-key).
+> The goal of this article is to explain
+> why I made the choices I did,
+> rather than being a guide or instruction manual.
+> I keep learning new things whenever I think
+> I've hopped down every possible rabbit hole,
+> so if you find anything interesting,
+> dig into it yourself and see if you can discover more!
 >
 > My assumed audience is familiar
 > with using [git] or [jujutsu] as a [version control system]
@@ -62,12 +67,13 @@ so I'll also bring up cool projects that I haven't personally used.
 
 Within this article, we'll be discussing [public-key cryptography].
 The core idea is that you, the key owner, generate a public key and a private key.
-The private key can be used to sign data or be used as authentication.
+The private key can be used to sign data
+or prove you have ownership of the private key for authentication.
 The public key can be used by anyone who
 wants to check those signatures,
 or authenticate that a request came from the private key.
 
-As long as the private key remains only accessible to you,
+As long as the private key remains accessible only to you,
 creating signatures with the private key
 that anyone can validate with your public key
 is a secure way to put your approval onto something.
@@ -210,13 +216,7 @@ they _still_ cannot use the credential since they cannot touch the key.
 This also has the nice psychological effect
 of making you aware when you're performing an important action,
 since you need to stop and touch the key.
-
-> [!NOTE] Are TPMs less secure?
->
-> TPMs with biometric sensors also enjoy this benefit.
-> However, if the TPM is only guarded with a password inputted with a keyboard,
-> it could be used by an attacker over the network.
-> Requiring a biometric sensor should result in equivalent security.
+TPMs protected by biometric sensors also enjoy this benefit.
 
 Finally, the inherent joy of plugging in a "key"
 to "start up" your computer cannot be understated.
@@ -346,8 +346,8 @@ Depending on your level of paranoia
 and if you believe in [Filippo's reading of the warning][NSA advisory],
 it seems like you should be using RSA-3072 or ECC P-384 as a stopgap.
 I personally migrated my existing ed25519 keys
-(which uses a 256-bit elliptic curve)
-to RSA-3074
+(which used a 256-bit elliptic curve)
+to RSA-3072
 with the idea of no harm, no foul.
 I wanted to avoid ECC encryption,
 but in hindsight if I were to do it again
@@ -432,75 +432,80 @@ Personally, I use SSH keys over HTTPS credentials for a few reasons:
   - Security keys can be used as a passkey to log into forges on the web,
     but passkeys cannot be used for git operations.
 
-### Why Not Use a GPG Key for SSH Authentication?
+### Why Not Use a GPG Key?
 
-It's possible to use a GPG key as an SSH key.
+It's possible to use a PGP/GPG key as an SSH key.
+
+> [!NOTE] PGP vs GPG
+>
+> [PGP] (OpenPGP) is an encryption standard.
+> [GPG] is the most popular implementation of that encryption standard.
+> I'll generally be saying GPG throughout this article,
+> as GPG is the standard way to use PGP,
+> but you can also use other PGP implementations like [Sequoia PGP].
+
 The benefit of this is you'd only need to manage one key
-to manage both git signing and SSH.
-The other way of only using one key,
-[using an SSH key to sign your commits](#why-not-sign-commits-with-an-ssh-key),
-seems to be more common and easier to set up.
-I personally like keeping the two use cases
-(authentication and signing)
-separate
-so that I can rotate and change my SSH keys
-without messing with my GPG setup,
-and have an easier setup experience.
+to manage both git signing and SSH,
+and get the [additional expiration and revocation features GPG keys have](#why-use-an-ssh-key-over-a-gpg-key).
+However, SSH signing is
+[better regarded from a cryptographic and security perspective](#why-use-an-ssh-key-over-a-gpg-key).
+[Using an SSH key to sign your commits](#managing-ssh-keys-for-commit-signing)
+seem to be a more common, easier one-key setup
+versus using a GPG key for signing and authorizing,
+so I recommend using an SSH key for everything.
 
-~~I'd personally only use one key if I had a compelling reason to,
-and as much as I love messing around with configuration,
-I haven't found a good reason to.~~
-
-Unfortunately,
-[I found a good reason to use a GPG key for SSH][NSA advisory].
-I wish I knew for certain which algorithms are weaker
-and if I really need to be avoiding ed25519.
-But to be safe,
-I wanted to use RSA-3072 for my SSH key
-and keep it on my YubiKey.
-[SSH FIDO2 keys only support 256-bit elliptic curve cryptography](#on-a-security-key-yubikey),
-so utilizing GPG seemed like the best way to do this
-since I was migrating my GPG key to RSA-3072 anyways.
-
-After [creating my key](#creating-and-managing-gpg-keys),
-these are the three things I needed to do:
-
-- [Enable `gpg-agent` and `SSH_AUTH_SOCK` at login][enable gpg-agent]
-  so SSH can access your keys
-  - If you're using [`home-manager`],
-    you can use `services.gpg-agent.enableSshSupport`!
-
-- Add the [`enable-ssh-support` option][gpg-agent ssh] to your `gpg-agent.conf`
-  - `services.gpg-agent.enableSshSupport` covers this too!
-
-- If you're not using a physical security key,
-  whose keys are always scanned for SSH access,
-  you must add the [`Use-for-ssh` `KEYATTR`][gpg-agent ssh]
-  to the keys you want to use for SSH
-  - I found the official docs to be weak here in explaining how to do this.
-    This [Stack Exchange thread][gpg for ssh] seemed useful.
-  - Older docs
-    (and, at time of writing, `home-manager`'s `services.gpg-agent.sshKeys`)
-    use an `sshcontrol` file.
-    The docs say that [`sshcontrol` is deprecated][gpg-agent ssh].
-
-You can get your public SSH key
-to upload to your forge
-using [`--export-ssh-key`][gpg export ssh].
-
-After testing that SSH worked,
-I ran [`ykman openpgp keys set-touch aut cached`][`ykman openpgp keys set-touch`]
-to test forcing touch for authentication.
-Once I validated _that_ worked,
-I ran [`ykman openpgp keys set-touch aut cached-fixed`][`ykman openpgp keys set-touch`]
-to enforce that no one can turn off touch without wiping the YubiKey.
-(I used `cached`
-to allow me to perform multiple SSH actions
-for a short window after touching.
-If you want to touch for every operation,
-use `on` and `fixed` instead,
-but I'd say try out `on` for a few days
-before fixing it to see how you like it.)
+> [!NOTE]- Tips for Using a GPG Key for SSH Authentication
+>
+> I found myself in a weird spot where I want to
+> store a key in my YubiKey
+> and [follow a reading of the NSA advisory that's sensible to me][NSA advisory]
+> by avoiding 256-bit elliptic curves.
+> [The builtin FIDO SSH key types use these curves](#on-a-security-key-yubikey),
+> so I either needed to fall back to PIV, which I'm unfamiliar with,
+> or a GPG key, which I was more familiar with.
+> I ended up using an RSA-3072 GPG key.
+> Soon, I'd like to rotate to a PIV ECDSA P-384 key instead of using GPG.
+> (Until I can get my hands on a [post-quantum cryptography YubiKey!](#future-developments-post-quantum-cryptography)).
+>
+> So I don't recommend this path anymore,
+> but these are the steps I used to use my GPG key for SSH authentication.
+> After [creating my key](#creating-and-managing-gpg-keys),
+> these are the three things I needed to do:
+>
+> - [Enable `gpg-agent` and `SSH_AUTH_SOCK` at login][enable gpg-agent]
+>   so SSH can access your keys
+>   - If you're using [`home-manager`],
+>     you can use `services.gpg-agent.enableSshSupport`!
+> - Add the [`enable-ssh-support` option][gpg-agent ssh] to your `gpg-agent.conf`
+>   - `services.gpg-agent.enableSshSupport` covers this too!
+> - If you're not using a physical security key,
+>   whose keys are always scanned for SSH access,
+>   you must add the [`Use-for-ssh` `KEYATTR`][gpg-agent ssh]
+>   to the keys you want to use for SSH
+>   - I found the official docs to be weak here in explaining how to do this.
+>     This [Stack Exchange thread][gpg for ssh] seemed useful.
+>   - Older docs
+>     (and, at time of writing, `home-manager`'s `services.gpg-agent.sshKeys`)
+>     use an `sshcontrol` file.
+>     The docs say that [`sshcontrol` is deprecated][gpg-agent ssh].
+>
+> You can get your public SSH key
+> to upload to your forge
+> using [`--export-ssh-key`][gpg export ssh].
+>
+> After testing that SSH worked,
+> I ran [`ykman openpgp keys set-touch aut cached`][`ykman openpgp keys set-touch`]
+> to test forcing touch for authentication.
+> Once I validated _that_ worked,
+> I ran [`ykman openpgp keys set-touch aut cached-fixed`][`ykman openpgp keys set-touch`]
+> to enforce that no one can turn off touch without wiping the YubiKey.
+> (I used `cached`
+> to allow me to perform multiple SSH actions
+> for a short window after touching.
+> If you want to touch for every operation,
+> use `on` and `fixed` instead,
+> but I'd say try out `on` for a few days
+> before fixing it to see how you like it.)
 
 ### Creating and Managing SSH Keys
 
@@ -515,6 +520,16 @@ before fixing it to see how you like it.)
 > I discussed the general pros and cons
 > for each format [above](#where-should-i-store-keys-and-why),
 > this section is focused on implementation.
+
+The following sections will go over
+how to create an SSH key to all the various
+and store it.
+
+Once created,
+you'll upload your public key to your forge
+([GitHub][GitHub add ssh key], [Codeberg][Codeberg add ssh key])
+to associate it with your account,
+and you're done!
 
 #### File on Device
 
@@ -531,10 +546,6 @@ It doesn't look like [many Git forges support it yet][GitHub PQC SSH key]
 [since the key type was only added in October 2026][OpenSSH 10.6].
 [RSA-3072 seems to be a reasonable stopgap until then][NSA advisory]
 if you want to use the NSA's recommendation.
-You'll then upload your public key to your forge
-([GitHub][GitHub add ssh key], [Codeberg][Codeberg add ssh key])
-to associate it with your account,
-and you're done!
 
 > [!TIP] Using Multiple SSH Keys/Identities
 >
@@ -619,22 +630,26 @@ but also keep in mind it's a bit excessive to worry about it now :)
 
 Right now, you cannot generate a
 [post-quantum or RSA FIDO2 SSH key on a YubiKey][ssh-keygen FIDO].
-The only options are `ed25519-sk` and `edcsa-sk`,
+The only FIDO options are `ed25519-sk` and `ecdsa-sk`,
 which are both 256-bit elliptic curve algorithms.
 Depending on your paranoia about the December [NSA advisory],
 you may want to avoid these algorithms for now.
-I'm currently
-[using a GPG key for SSH authentication instead](#why-not-use-a-gpg-key-for-ssh-authentication)
-so that I can use a hardware RSA-3072 or ECC P-384 key for SSH
-while I wait for [post-quantum cryptography support](#future-developments-post-quantum-cryptography).
 
-Another option that matches with the NSA stopgaps recommendations
-is using [SSH over PIV][YubiKey PIV setup].
+The easiest option to using the stopgap RSA-{3072,4096} or ECDSA P-384 algorithms
+seem to be [SSH over PIV][YubiKey PIV setup].
 Use the [`-A {ECCP384, RSA3072, RSA4096}` option
 when generating your key with `yubico-piv-tool generate`][`yubico-piv-tool generate`].
-The only reason I didn't do this
-is because I'm already familiar with GPG and didn't want to learn PIV,
-but either of these options should be equivalent.
+
+The other option is to
+[use a GPG key for SSH authentication instead](#why-not-use-a-gpg-key).
+This is my current setup,
+but I'd like to rotate to PIV in the future
+[to move off of PGP/GPG](#why-use-an-ssh-key-over-a-gpg-key).
+The ideal scenario is
+getting new hardware
+with [post-quantum cryptography support](#future-developments-post-quantum-cryptography)
+and going to a PQC FIDO2 key,
+but that support isn't here yet.
 
 When I was using an `ed25519-sk` key,
 I found the [YubiKey docs for creating `ed25519-sk` keys][YubiKey ssh]
@@ -754,60 +769,59 @@ and [verify the commit signature][verify signature] themselves.
 > you can merge branches locally and push
 > rather than merging with the web UI.
 
-### How Do I Share My Public Key?
+### Why Use an SSH Key over a GPG Key?
 
-Since anyone can check your git commits,
-you want your public key to be as accessible as possible!
-Your git forge may make your public keys accessible via API.
-For example, [GitHub's `GET /users/{username}/gpg_keys`][GitHub gpg keys]
-allows you to see anyone's public GPG keys
-([mine are here][my keys]).
+I initially preferred GPG keys,
+as they have better builtin revocation and expiration date features
+compared to SSH keys.
+However, and more notably,
+[PGP seems to have a weaker cryptographic foundation and GPG has a weaker technical implementation][the PGP problem]
+compared to OpenSSH,
+and [cryptographers I trust recommend SSH signing instead][soatok PGP alternatives].
+I also learned that [PGP] (the encryption scheme [GPG] implements)
+is going through a complicated split
+due to [post-quantum cryptography] right now.
+I'm not qualified enough to voice an opinion on this,
+but this [Privacy Guides discussion links to good resources][privacy guides PGP].
+From my understanding,
+GPG is implementing an alternative PGP specification called [LibrePGP]
+instead of the IETF [OpenPGP][PGP] [RFC 9580] specification.
+[Sequoia PGP] is a Rust OpenPGP implementation
+which seems to be the largest PGP implementation
+which follows OpenPGP.
+[FreePG] maintains patches to bring GPG back in alignment with RFC 9580
+which is used by several distros.
 
-You could also upload your public keys to a [keyserver]
-(for example, [keys.openpgp.org]),
-make them available on a website,
-tattoo them as a QR code,
-or any other means.
-I personally stick with uploading them to my git forge,
-so I only have one place to update if I need to revoke a key.
+All of these implementation details are messy and
+it makes me hesitant to want to adopt a PGP key,
+knowing I could get locked into a specific implementation.
+When all of this is on top
+of the already weaker foundation of PGP,
+it feels clear that SSH signing is the way to go here.
+However, if you feel strongly about revocation and expiration features,
+PGP is still an option!
+Currently, if I wanted to use a PGP key,
+I'd look into using [Sequoia PGP]
+as [Red Hat has adopted it][red hat sequoia]
+and I can't lie, I love a good Rust rewrite.
 
-You may find the [web of trust] interesting
-if you don't want to rely on a central server to host your public keys.
-The central idea is you add your trusted friend's public keys,
-and trust the keys that your friends trust.
-As more people join the web,
-more public keys are trusted
-without relying on a single gatekeeper.
-
-### Why Not Sign Commits with an SSH Key?
-
-SSH keys were designed for authenticating for SSH servers,
-while GPG keys were designed for establishing trust between public parties.
-As a result, GPG keys have revocation and expiration date features,
-while SSH keys don't.
-
-Revoking a key means that it is not valid for new signatures,
+So, to make the case for PGP keys over SSH keys,
+what is revocation and expiration
+and how can you accomplish this with SSH keys?
+Revoking a GPG key means that it is not valid for new signatures,
 but signatures made in the past are still valid.
-Let's say you lose a YubiKey,
-or have a GPG key on an old computer you'll never use again.
+Let's say your YubiKey broke,
+or you have a GPG key on an old computer you'll never use again.
 By revoking the key,
 signatures past the revocation date will not be trusted,
 [but all your commits signed before this date are still valid][GitHub historic signatures].
 
-![A commit signed by a key that has since been revoked on GitHub](@/assets/images/revoked-commit.webp)
-
-I really appreciate this feature,
-and it's the main reason I use GPG keys over SSH keys.
-Revocation means I can sign my commits in confidence,
-knowing that if (or when) I need to revoke them,
-my commits will still have a valid signature.
-This makes me much more confident in enabling [Vigilant Mode] on my forge,
-since losing a key doesn't mean all my previous commits need to be marked Unverified.
-
-The GitHub docs [briefly talk about revocation][github gpg],
-but I found this [instructional guide more useful][GitHub how to revoke].
-To revoke a key, you [generate a revocation certificate]
-and then upload that revocation certificate to your git forge
+The GitHub docs [briefly talk about GPG revocation][github gpg],
+but I found this [instructional comment more useful][GitHub how to revoke].
+To revoke a GPG key, you need to [generate a revocation certificate].
+When you're ready to use it,
+you add that revocation certificate [to your keyring][import key]
+and then upload your now-revoked public key to your git forge
 and any [keyservers][keyserver] you use.
 Signatures created with the key after the revocation time
 will not be valid.
@@ -834,9 +848,23 @@ will not be valid.
 > so it's not as critical
 > to use secure hardware to store a revocation certificate.
 
-> [!NOTE]- There is a way to revoke an SSH key, but it's weaker
+![A commit signed by a key that has since been revoked on GitHub](@/assets/images/revoked-commit.webp)
+
+This "Revoked" bubble only appears if you upload
+the newly revoked GPG public key back to your GitHub account.
+If you only delete the key from your account,
+the commit will show as verified with no Revoked warning
+due to [GitHub persistent commit signature verification][GitHub commit records].
+Regardless of if you upload the revocation or not though,
+as long as you remove a key (GPG _or_ SSH) from your account,
+it can't be used to verify future commits on the git forge.
+This is good enough for me to be able to rely on SSH keys instead,
+even though they don't have a formal revocation procedure
+to inform other verifiers that your key is now revoked.
+
+> [!NOTE]- You can revoke an SSH key for local verifiers, but it's weaker
 >
-> While GitHub does not expose a way to revoke an SSH key,
+> While GitHub only allows you to delete an SSH key to prevent future signatures,
 > git itself has [`gpg.ssh.revocationFile`],
 > which allows users to provide a list of SSH keys
 > whose signatures should be marked as invalid.
@@ -846,58 +874,22 @@ will not be valid.
 > the revocation time as invalid too.
 >
 > To revoke your SSH key for signatures,
-> you'd need to tell everyone who validates your commits
+> you'd need to tell everyone who validates your commits locally
 > to add your key to their revocation file.
 > (As compared to a GPG key,
 > where you can upload your key revocation and others can download it.)
 
 Expiration of keys is similar.
-When creating a key,
+When creating a GPG key,
 you can [set an expiration date]
 where signatures after that date will be invalid.
 I like this,
-since it prevents old, forgotten keys from being valid.
+since it prevents old, forgotten keys from being valid forever.
 To extend the expiration date,
 you can use the [expire subcommand][set an expiration date]
 and upload your key with the new expiration date
 to the git forge and [keyservers][keyserver] you use.
-
-Finally,
-GPG and SSH keys have two separate use cases.
-My SSH key only matters between me and my git forge,
-while my GPG key matters to anyone who wants to verify my commits.
-By treating them as separate concerns,
-I can rotate or change my SSH keys
-without impacting how my commits are signed.
-
-I totally understand the benefit
-of only needing to manage one SSH key though!
-If expiration and revocation aren't a necessary feature for you,
-using one key is a simpler solution.
-
-> [!NOTE]- Tips for Signing Commits with SSH Keys
->
-> It's pretty straightforward to sign with an SSH key.
-> In your git configuration, set [`user.signingKey`] to your SSH key,
-> [`gpg.format`] to `ssh`,
-> and set [`commit.gpgSign`] and [`tag.gpgSign`] to true
-> to automatically sign commits and tags.
-> If you're using a physical security key,
-> YubiKey has [good documentation for
-> `ed25519-sk` commit signing][YubiKey SSH commit signing].
->
-> To check signatures locally, validators will need to add your public SSH key
-> to their git configuration's [`gpg.ssh.allowedSignersFile`][ssh allowed signers].
-> On your machines, you'll want to add your own keys.
->
-> GitHub provides a
-> [`GET /users/{username}/ssh_signing_keys`][GitHub ssh keys] endpoint
-> to access any user's public SSH keys.
-> (Note that this endpoint is separate from the
-> `https://github.com/{username}.keys` URL
-> or the [`GET /users/{username}/keys`][GitHub auth ssh] endpoint,
-> which get SSH keys approved for _authorization_
-> rather than SSH keys approved for _signing_.)
+SSH keys do not have a built-in equivalent to this.
 
 > [!NOTE] X.509 Keys
 >
@@ -908,8 +900,84 @@ using one key is a simpler solution.
 > that they're most useful in enterprise
 > and aren't as useful for an individual developer.
 > I'd love to learn more if you have experience with them!
+> [Sigstore]'s [`gitsign`] seems like an interesting project
+> in this space.
+
+### How Do I Share My Public Key?
+
+Since anyone can verify your git commits by having your public key,
+you want it to be as accessible as possible!
+Your git forge may make your public keys accessible via API.
+
+GitHub provides a
+[`GET /users/{username}/ssh_signing_keys`][GitHub ssh keys] endpoint
+to access any user's public SSH signing keys.
+(Note that this endpoint is separate from the
+`https://github.com/{username}.keys` URL
+or the [`GET /users/{username}/keys`][GitHub auth ssh] endpoint,
+which get SSH keys approved for _authorization_
+rather than SSH keys approved for _signing_.)
+
+For GPG, [GitHub's `GET /users/{username}/gpg_keys` endpoint][GitHub gpg keys]
+allows you to see anyone's public GPG keys.
+You could also upload your public keys to a [keyserver]
+(for example, [keys.openpgp.org]),
+make them available on a website,
+tattoo them as a QR code,
+or any other means.
+I personally stick with uploading them to my git forge,
+so I only have one place to update if I need to revoke a key.
+
+You may find the GPG [web of trust] interesting
+if you don't want to rely on a central server to host your public keys.
+The central idea is you add your trusted friend's public keys,
+and trust the keys that your friends trust.
+As more people join the web,
+more public keys are trusted
+without relying on a single gatekeeper.
+I like the idea of this decentralized system,
+but the reality is
+I always only uploaded my keys to my git forge
+to not stress about
+having to tell everyone I rotated my key
+and to refresh their keyring.
+Having one centralized place (in this case, my git forge)
+to share my signing keys puts a lot of trust in one location,
+but it also makes it easy to update a key,
+since there's only one place to update.
+
+### Managing SSH Keys for Commit Signing
+
+You can follow the same steps
+[from the earlier authentication section](#creating-and-managing-ssh-keys)
+to create an SSH key.
+
+> [!NOTE] You can use two keys!
+> Note that you don't need to use the same SSH key for authentication
+> as you do for signing!
+> You can generate a new key to treat them as separate concerns.
+> This could be relevant for privacy
+> since you generally want your signing key to be public,
+> and may not want your authentication key to be associated
+> with your signing identity.
+> For most scenarios though, there isn't much of a benefit in having separate keys.
+
+Once you have your public key,
+in your git configuration, set [`user.signingKey`] to your SSH key,
+[`gpg.format`] to `ssh`,
+and set [`commit.gpgSign`] and [`tag.gpgSign`] to true
+to automatically sign commits and tags.
+
+To check signatures locally, validators will need to add your public SSH key
+to their git configuration's [`gpg.ssh.allowedSignersFile`][ssh allowed signers].
+On your machines, you'll want to add your own keys.
 
 ### Creating and Managing GPG Keys
+
+> [!WARNING] I recommend SSH keys over GPG keys
+>
+> I used to use GPG keys for commit signing,
+> [but I now recommend SSH keys](#why-use-an-ssh-key-over-a-gpg-key).
 
 > [!INFO] This is not a tutorial
 >
@@ -926,6 +994,8 @@ using one key is a simpler solution.
 #### File on Device
 
 In my experience, [GPG] is an intimidating piece of software.
+(If I need to use PGP in the future,
+I think I'll check out [Sequoia PGP]!)
 I greatly appreciate the [Arch Wiki's Usage section][arch GPG]
 as a great basic tutorial on creating a key
 and a showcase of basic commands.
@@ -1112,7 +1182,6 @@ Some notes:
 [verify signature]: https://git-scm.com/docs/signature-format#_commit_signatures
 [git name]: https://git-scm.com/docs/user-manual.html#telling-git-your-name
 [Torvalds commit]: https://github.com/Amog-OS/AmogOS/commit/4f503a0b491434eba5e038e341c75e8e3122dc71
-[my keys]: https://api.github.com/users/aidandenlinger/gpg_keys
 [web of trust]: https://en.wikipedia.org/wiki/Web_of_trust
 [public-key cryptography]: https://en.wikipedia.org/wiki/Public-key_cryptography
 [import key]: https://www.gnupg.org/gph/en/manual.html#AEN84
@@ -1178,8 +1247,6 @@ Some notes:
 [set an expiration date]: https://www.gnupg.org/documentation/manuals/gnupg/OpenPGP-Key-Management.html#index-keyedit_003aexpire
 [generate a revocation certificate]: https://www.gnupg.org/documentation/manuals/gnupg/OpenPGP-Key-Management.html#index-generate_002drevocation
 [`gpg.ssh.revocationFile`]: https://git-scm.com/docs/git-config#Documentation/git-config.txt-gpgsshrevocationFile
-[vigilant mode]: https://docs.github.com/en/authentication/managing-commit-signature-verification/displaying-verification-statuses-for-all-of-your-commits
-[YubiKey SSH commit signing]: https://developers.yubico.com/SSH/Securing_git_with_SSH_and_FIDO2.html
 [arch GPG]: https://wiki.archlinux.org/title/GnuPG#Usage
 [jj autosign]: https://docs.jj-vcs.dev/latest/config/#automatically-signing-commits
 [jj verify]: https://docs.jj-vcs.dev/latest/config/#commit-signature-verification
@@ -1214,3 +1281,15 @@ Some notes:
 [`yubico-piv-tool generate`]: https://developers.yubico.com/yubico-piv-tool/Actions/key_generation.html
 [`sntrup761x25519-sha512`]: https://blog.github.com/engineering/platform-security/post-quantum-security-for-ssh-access-on-github/
 [`mlkem768x25519-sha256`]: https://blog.github.com/changelog/2026-09-22-security-improvements-for-ssh/
+[GitHub commit records]: https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification#records-persist-even-after-revocation-and-expiration
+[Sigstore]: https://www.sigstore.dev/
+[`gitsign`]: https://github.com/sigstore/gitsign
+[the PGP problem]: https://www.latacora.com/blog/2019/07/16/the-pgp-problem/
+[soatok PGP alternatives]: https://soatok.blog/2024/11/15/what-to-use-instead-of-pgp/
+[Sequoia PGP]: https://sequoia-pgp.org/
+[PGP]: https://en.wikipedia.org/wiki/OpenPGP
+[LibrePGP]: https://librepgp.org/
+[RFC 9580]: https://datatracker.ietf.org/doc/html/rfc9580
+[FreePG]: https://freepg.org/about/
+[Privacy Guides PGP]: https://discuss.privacyguides.net/t/replace-gnupg-with-sequoia-pgp-actively-warn-against-gnupg/38238
+[red hat sequoia]: https://www.redhat.com/en/blog/updating-gpg-keys-for-fedora-and-rhel
