@@ -2,7 +2,7 @@
 title: "Keys and Git: Why and How to Sign Your Commits and Use SSH Keys"
 description: "A crash course in SSH keys, GPG keys, and physical security keys (YubiKeys)"
 pubDatetime: 2026-11-30T10:55:13-08:00
-modDatetime: 2026-12-07T23:11:36-08:00
+modDatetime: 2026-12-21T07:56:03-08:00
 tags:
   - technology
   - development
@@ -360,6 +360,10 @@ so be ready for a migration in the next few ~~years~~ months…? :)
 and once they're launched
 and support for auth and signatures have landed
 I plan on migrating.
+As a YubiKey stopgap, look into [hybrid encryption] schemes
+that allow you to use YubiKey hardware for classical cryptography
+while using software for the post-quantum cryptography.
+Software like [`yubikey-agent`] provide this.
 
 In general, you'll want to check in every few ~~years~~ months…?
 and see if your keys are following current standards.
@@ -461,7 +465,8 @@ so I recommend using an SSH key for everything.
 > and [follow a reading of the NSA advisory that's sensible to me][NSA advisory]
 > by avoiding 256-bit elliptic curves.
 > [The builtin FIDO SSH key types use these curves](#on-a-security-key-yubikey),
-> so I either needed to fall back to PIV, which I'm unfamiliar with,
+> so I either needed to fall back to [PIV][PIV interface],
+> which I'm unfamiliar with,
 > or a GPG key, which I was more familiar with.
 > I ended up using an RSA-3072 GPG key.
 > Soon, I'd like to rotate to a PIV ECDSA P-384 key instead of using GPG.
@@ -634,65 +639,111 @@ The only FIDO options are `ed25519-sk` and `ecdsa-sk`,
 which are both 256-bit elliptic curve algorithms.
 Depending on your paranoia about the December [NSA advisory],
 you may want to avoid these algorithms for now.
+Once post-quantum FIDO keys exist,
+this will likely reclaim its throne
+as the easiest route for YubiKey SSH keys.
 
-The easiest option to using the stopgap RSA-{3072,4096} or ECDSA P-384 algorithms
-seem to be [SSH over PIV][YubiKey PIV setup].
-Use the [`-A {ECCP384, RSA3072, RSA4096}` option
-when generating your key with `yubico-piv-tool generate`][`yubico-piv-tool generate`].
+> [!TIP]- How To Use an `ed25519-sk` Key
+>
+> When I was using an `ed25519-sk` key,
+> I found the [YubiKey docs for creating `ed25519-sk` keys][YubiKey ssh]
+> to be great!
+> Here are some additional things I found useful:
+>
+> - The docs mention this, but to reiterate for my own future reference:
+>   to get started on a new machine,
+>   plug in the YubiKey and run [`ssh-keygen -K`].
+>   This downloads a stub file that points towards your key.
+>   I move the stub to my `~/.ssh` folder,
+>   [add it to my configuration][arch ssh multi-key],
+>   and I'm all set.
+>
+> - At the time of writing, macOS doesn't support `ed25519-sk` SSH keys.
+>   The YubiKey docs mention this and recommend using Homebrew's OpenSSH.
+>   I'd like to call attention to [`openssh-sk-provider`] as an alternative,
+>   which adds a security key provider to macOS's built in SSH client
+>   and is also installed by Homebrew.
+>   I'm personally using [nixpkgs] OpenSSH, which also works.
+>
+> - I didn't use `verify-requried` due to
+>   [this "agent refused operation" issue
+>   where the `ssh-agent` can't prompt you for your pin][agent refused operation].
+>   This means that I only need enter my PIN once per session,
+>   but I'm always physically touch my key to perform SSH operations.
+>   I personally like this flow better,
+>   although if I wanted to look into using `verify-required`
+>   I think [setting `SSH_ASKPASS`][SSH_ASKPASS]
+>   would allow the agent to ask me for my PIN,
+>   or I could disable `ssh-agent` entirely.
+>   - Without `verify-required` and
+>     with the ssh-agent,
+>     I don't get a popup on my computer that SSH operations
+>     are waiting for me to touch the YubiKey.
+>     I need to observe that the key is flashing and touch it
+>     for the SSH operation to continue.
+>     It took me a little bit to get used to this,
+>     since I could misdiagnose a stalled `git push`
+>     as "wow, slow internet today"
+>     and miss that the YubiKey is flashing.
+>     Now, it's second nature to get ready to tap it
+>     when I perform a `git push`.
+
+In the interim,
+the easiest way to use the safest SSH keys over a YubiKey
+is [`yubikey-agent`].
+With current YubiKeys, it allows you to
+use [hybrid encryption],
+where a signature from a classical key
+and a post-quantum key are combined.
+This means that both algorithms must be broken
+for the key to become compromised.
+`yubikey-agent` uses your YubiKey hardware for the classical key,
+while a post-quantum key is stored on the YubiKey,
+but extracted to your computer's memory
+at signature time
+since the YubiKey doesn't have hardware support
+for post-quantum cryptography.
+It uses the YubiKey's [PIV interface]
+to store and access the SSH key.
+
+> [!TIP]- Using the YubiKey PIV Interface Directly
+>
+> [`yubikey-agent`] will handle the underlying PIV details for you,
+> but you can also use the PIV interface directly
+> if you're curious
+> or don't want to rely on `yubikey-agent`.
+>
+> Your YubiKey's firmware determines
+> [which PIV algorithms it supports][PIV supported algorithms].
+> For the time being, you want to use
+> ECDSA P-384 or RSA-{3072,4096},
+> until YubiKey 6 is released and you can use
+> post-quantum algorithms.
+>
+> The documentation unfortunately seems a bit disjointed.
+> You first need to generate a key
+> and a self-signed certificate into your preferred PIV slot.
+> This can be done in one step with the GUI [Yubico Authenticator],
+> or with the CLI commands [`ykman piv {keys, certificates} generate`][ykman piv].
+>
+> If you prefer the CLI,
+> the [YubiKey Developer's PIV] docs on key generation are useful,
+> but you may want to map the `yubico-piv-tool` commands used to `ykman`
+> [since `yubico-piv-tool` appears to be subsumed by `ykman`][pivtool].
+> Once you have a key,
+> the modern [YubiKey PIV for SSH] docs walk you through
+> how to configure SSH.
 
 The other option is to
 [use a GPG key for SSH authentication instead](#why-not-use-a-gpg-key).
 This is my current setup,
-but I'd like to rotate to PIV in the future
+but I'd like to rotate to [`yubikey-agent`] in the near future
 [to move off of PGP/GPG](#why-use-an-ssh-key-over-a-gpg-key).
 The ideal scenario is
 getting new hardware
 with [post-quantum cryptography support](#future-developments-post-quantum-cryptography)
 and going to a PQC FIDO2 key,
 but that support isn't here yet.
-
-When I was using an `ed25519-sk` key,
-I found the [YubiKey docs for creating `ed25519-sk` keys][YubiKey ssh]
-to be great!
-Here are some additional things I found useful:
-
-- The docs mention this, but to reiterate for my own future reference:
-  to get started on a new machine,
-  plug in the YubiKey and run [`ssh-keygen -K`].
-  This downloads a stub file that points towards your key.
-  I move the stub to my `~/.ssh` folder,
-  [add it to my configuration][arch ssh multi-key],
-  and I'm all set.
-
-- At the time of writing, macOS doesn't support `ed25519-sk` SSH keys.
-  The YubiKey docs mention this and recommend using Homebrew's OpenSSH.
-  I'd like to call attention to [`openssh-sk-provider`] as an alternative,
-  which adds a security key provider to macOS's built in SSH client
-  and is also installed by Homebrew.
-  I'm personally using [nixpkgs] OpenSSH, which also works.
-
-- I didn't use `verify-requried` due to
-  [this "agent refused operation" issue
-  where the `ssh-agent` can't prompt you for your pin][agent refused operation].
-  This means that I only need enter my PIN once per session,
-  but I'm always physically touch my key to perform SSH operations.
-  I personally like this flow better,
-  although if I wanted to look into using `verify-required`
-  I think [setting `SSH_ASKPASS`][SSH_ASKPASS]
-  would allow the agent to ask me for my PIN,
-  or I could disable `ssh-agent` entirely.
-  - Without `verify-required` and
-    with the ssh-agent,
-    I don't get a popup on my computer that SSH operations
-    are waiting for me to touch the YubiKey.
-    I need to observe that the key is flashing and touch it
-    for the SSH operation to continue.
-    It took me a little bit to get used to this,
-    since I could misdiagnose a stalled `git push`
-    as "wow, slow internet today"
-    and miss that the YubiKey is flashing.
-    Now, it's second nature to get ready to tap it
-    when I perform a `git push`.
 
 ## Signing Commits
 
@@ -1081,26 +1132,23 @@ to keep GPG keys in the Secure Enclave.
 
 #### On a Security Key (YubiKey)
 
-YubiKey has two documentation pages for GPG keys:
-[one on their developers site][YubiKey Devs PGP]
-and [one on their support site][YubiKey PGP Support].
+YubiKey has good documentation for GPG keys
+[on their support site][YubiKey PGP Support].
+(There's also [documentation on their developers site][YubiKey Devs PGP],
+but it seems to be the less maintained one
+since it's using an RSA key size of 2048
+while the support site recommends 4096.)
 They both cover the same content,
 but the developer site shows full OpenPGP terminal output
 which is very appreciated.
 
 Some notes:
 
-- If you use RSA, do not use an RSA key size lower than 3072!
-  YubiKey's documentation is based on an older version of `gpg`
-  where 2048 was the default size.
-  [RSA-3072 is the minimum that's recommended now][NSA advisory]
-  and is the new `gpg` default.
-  If you care first and foremost about signing performance,
-  [GPG made ed25519 their default key type in 2.3.0][gpg 2.3.0 release],
-  and there's a conversation
-  at the community [YubiKey Guide weighing RSA vs ed25519][Yubikey guide rsa default].
-  Keep in mind these conversations were before the [NSA advisory],
-  and you should make up your own mind on if you want to avoid ed25519.
+- YubiKey's documentation creates an RSA key.
+  [RSA-3072 is the minimum RSA key size recommended by the NSA][NSA advisory]
+  as it currently provides [128 bits of security strength][NIST SP 800-57],
+  you can choose to go up to a key size of 4096 if you'd like.
+  [ECDSA P-384 is another NSA acceptable key type][NSA advisory]
 
 - YubiKey's documentation recommends against generating a key on the YubiKey.
   This is because if you generate it on the YubiKey,
@@ -1256,8 +1304,6 @@ Some notes:
 [Secretive GPG]: https://github.com/maxgoedjen/secretive/issues/63
 [YubiKey PGP Support]: https://support.yubico.com/s/article/Using-Your-YubiKey-with-OpenPGP
 [YubiKey Devs PGP]: https://developers.yubico.com/PGP/PGP_Walk-Through.html
-[gpg 2.3.0 release]: https://lists.gnupg.org/pipermail/gnupg-announce/2021q2/000458.html
-[Yubikey guide rsa default]: https://github.com/drduh/YubiKey-Guide/issues/335
 [`ykman openpgp keys set-touch`]: https://docs.yubico.com/software/yubikey/tools/ykman/OpenPGP_Commands.html#ykman-openpgp-keys-set-touch-options-key-policy
 [`gpg-agent`]: https://www.gnupg.org/documentation/manuals/gnupg/Invoking-GPG_002dAGENT.html
 [post-quantum cryptography]: https://en.wikipedia.org/wiki/Post-quantum_cryptography
@@ -1277,8 +1323,11 @@ Some notes:
 [NitroKey firmware is upgradable]: https://docs.nitrokey.com/nitrokeys/nitrokey3/firmware-update#downgrade-protection
 [NitroKey 3 PCQ]: https://github.com/Nitrokey/nitrokey-3-firmware/issues/556#issuecomment-2505798209
 [GitHub PQC SSH key]: https://github.com/orgs/community/discussions/214623
-[YubiKey PIV setup]: https://developers.yubico.com/PIV/Guides/SSH_with_PIV_and_PKCS11.html
-[`yubico-piv-tool generate`]: https://developers.yubico.com/yubico-piv-tool/Actions/key_generation.html
+[YubiKey Developer's PIV]: https://developers.yubico.com/PIV/Guides/SSH_with_PIV_and_PKCS11.html
+[ykman piv]: https://docs.yubico.com/software/yubikey/tools/ykman/PIV_Commands.html
+[pivtool]: https://docs.yubico.com/software/yubikey/tools/pivtool/Introduction.html
+[Yubico Authenticator]: https://www.yubico.com/products/yubico-authenticator/
+[YubiKey PIV for SSH]: https://support.yubico.com/s/article/Using-the-YubiKey-PIV-application-for-SSH-authentication
 [`sntrup761x25519-sha512`]: https://blog.github.com/engineering/platform-security/post-quantum-security-for-ssh-access-on-github/
 [`mlkem768x25519-sha256`]: https://blog.github.com/changelog/2026-09-22-security-improvements-for-ssh/
 [GitHub commit records]: https://docs.github.com/en/authentication/managing-commit-signature-verification/about-commit-signature-verification#records-persist-even-after-revocation-and-expiration
@@ -1293,3 +1342,8 @@ Some notes:
 [FreePG]: https://freepg.org/about/
 [Privacy Guides PGP]: https://discuss.privacyguides.net/t/replace-gnupg-with-sequoia-pgp-actively-warn-against-gnupg/38238
 [red hat sequoia]: https://www.redhat.com/en/blog/updating-gpg-keys-for-fedora-and-rhel
+[NIST SP 800-57]: https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-57pt1r5.pdf#%5B%7B%22num%22%3A196%2C%22gen%22%3A0%7D%2C%7B%22name%22%3A%22XYZ%22%7D%2C319%2C345%2C0%5D
+[`yubikey-agent`]: https://github.com/FiloSottile/yubikey-agent#yubikey-agent
+[hybrid encryption]: https://en.wikipedia.org/wiki/Post-quantum_cryptography#Hybrid_encryption
+[PIV interface]: https://docs.yubico.com/hardware/yubikey/yk-tech-manual/yk5-apps-piv.html
+[PIV supported algorithms]: https://docs.yubico.com/hardware/yubikey/yk-tech-manual/yk5-apps-piv.html
