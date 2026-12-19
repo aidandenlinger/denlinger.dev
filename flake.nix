@@ -24,24 +24,30 @@
       perSystem =
         { system, pkgs, ... }:
         let
-          # Temporary overlay for newer pnpm
-          # while https://github.com/NixOS/nixpkgs/pull/569968
-          # is in review.
-          # I need a new pnpm because of
+          # TODO: move to npm from pnpm
+          # pnpm's development pace and breaking changes
+          # causes issues with nixpkgs,
+          # and that pace is enough of a reason to get off of it
+          # and rely on npm for stability
+          # https://github.com/NixOS/nixpkgs/pull/569968#issuecomment-7532022042
+          # I wanted a new pnpm because of
           # https://github.com/advisories/GHSA-385w-h9pq-mg7q
-          currentVersion = "12.25.1";
+          # nixpkgs has since applied this to their older pnpm12
+          # but since I already bumped my pnpm it's safer to stay on
+          # new versions
+          currentVersion = "12.29.0";
           custom_pnpm = pkgs.callPackage ./pnpm.nix {
             version = currentVersion;
-            srcHash = "sha256-Eg/6R7HYDF3iiAxCAEpqxLS8fZ0iLFPfv/1cnGNH+BI=";
-            cargoHash = "sha256-7MtuBGb4FgUIj6nHViEqg9lwsDGH5zGNsbucblnLu3M=";
+            srcHash = "sha256-GreiM4BOUwhrc27c1GBM+zoJFLFI3O3w1jEZiP6S5g0=";
+            cargoHash = "sha256-eNb1BbI4lKJxiL3+l1J6AfVy+mkXVFdfrCLK2P07nTo=";
           };
 
           custom_pnpm_bin = pkgs.callPackage ./pnpm-bin.nix {
             version = currentVersion;
             hashes = {
               # get with `nix store prefetch-file --json --hash-type sha256 <url>`
-              "x86_64-linux" = "sha256-OQSV6Yrb7X/wDYwoKNaO45rQtb2VSQ4eG+dF5f27dyM=";
-              "aarch64-darwin" = "sha256-QIWqxSnGWD0OaAUHmkgm+uxPHb98a1vOsXi633tY1Ik=";
+              "x86_64-linux" = "sha256-pTtTb1NNEA0bHX50CUlZEL1SsgFKcxVq4d1GPbi2Hq8=";
+              "aarch64-darwin" = "sha256-Rxi7KQisIc6rFqvE2dB12e9MSZiYLpWzNIRvk4Y4GlI=";
             };
           };
 
