@@ -1,7 +1,7 @@
 import type { APIRoute } from "astro";
 
 // https://github.com/ai-robots-txt/ai.robots.txt/blob/main/robots.txt
-// at 04e0048d7bf9c709c5abe64a577aba2e2f8ccd16 (11/5/2026)
+// at d63d4aa (12/24/2026)
 const getRobotsTxt = (sitemapURL: URL) => `User-agent: __usage_ai-training
 User-agent: AddSearchBot
 User-agent: AgentDataBot
@@ -43,6 +43,7 @@ User-agent: Channel3Bot
 User-agent: ChatGLM-Spider
 User-agent: ChatGPT Agent
 User-agent: ChatGPT-User
+User-agent: ClarityBot
 User-agent: Claude-Agent
 User-agent: Claude-Code
 User-agent: Claude-SearchBot
@@ -82,14 +83,17 @@ User-agent: FacebookBot
 User-agent: facebookexternalhit
 User-agent: Factset_spyderbot
 User-agent: FirecrawlAgent
+User-agent: FreeSerpAIBot
 User-agent: FriendlyCrawler
 User-agent: GeistHaus-PageFetcher
 User-agent: Gemini-Deep-Research
+User-agent: GeneralRetrievalBot
 User-agent: Google-Agent
 User-agent: Google-CloudVertexBot
 User-agent: Google-Extended
 User-agent: Google-Firebase
 User-agent: Google-Gemini-CLI
+User-agent: Google-GeminiNotebook
 User-agent: Google-NotebookLM
 User-agent: GoogleAgent-Mariner
 User-agent: GoogleAgent-URLContext
@@ -100,7 +104,9 @@ User-agent: GPTBot
 User-agent: Grok Bot
 User-agent: GrokAppAndroid
 User-agent: GrokBot
+User-agent: Haiku-SearchBot
 User-agent: HarkBot
+User-agent: HatchFeed
 User-agent: HenkBot
 User-agent: Hunyuan
 User-agent: iAskBot
@@ -125,6 +131,7 @@ User-agent: laion-huggingface-processor
 User-agent: LAIONDownloader
 User-agent: LCC
 User-agent: Lightpanda
+User-agent: Liner-User
 User-agent: LinerBot
 User-agent: Linguee Bot
 User-agent: LinkupBot
@@ -134,6 +141,7 @@ User-agent: Meta-ExternalAgent
 User-agent: meta-externalfetcher
 User-agent: Meta-ExternalFetcher
 User-agent: meta-webindexer
+User-agent: MiniMaxAgent
 User-agent: MistralAI-Index
 User-agent: MistralAI-Training
 User-agent: MistralAI-User
@@ -174,6 +182,7 @@ User-agent: quillbot.com
 User-agent: QwenBot
 User-agent: Reflectionbot
 User-agent: SBIntuitionsBot
+User-agent: Scout
 User-agent: Scrapy
 User-agent: ScryBot
 User-agent: SemrushBot-OCOB
@@ -181,7 +190,10 @@ User-agent: SemrushBot-SWA
 User-agent: Shap-User
 User-agent: ShapBot
 User-agent: Sidetrade indexer bot
+User-agent: Sofya-User
+User-agent: SofyaBot
 User-agent: Spider
+User-agent: SunriseTranscriptionReach
 User-agent: TavilyBot
 User-agent: Terra Cotta
 User-agent: TerraCotta
