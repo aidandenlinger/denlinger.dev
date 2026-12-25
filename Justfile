@@ -6,6 +6,10 @@ dev: install-deps
 build: check
     npm run build
 
+# Serve an html build of the site
+preview: build
+    npm run preview
+
 # Install npm dependencies
 install-deps:
     npm ci
