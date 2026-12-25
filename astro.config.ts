@@ -21,6 +21,7 @@ import {
   rehypeInlineToc,
 } from "./src/utils/rehypeInlineToc";
 import config from "./astro-paper.config";
+import rehypeExternalLinks from "rehype-external-links";
 
 export default defineConfig({
   site: config.site.url,
@@ -49,6 +50,15 @@ export default defineConfig({
         rehypeInlineToc,
         rehypeCallouts,
         rehypeTableWrapper,
+        // target = "_blank", Open external links in new tabs
+        // "noreferrer" - don't set referrer back to this blog for privacy
+        [
+          rehypeExternalLinks,
+          {
+            target: "_blank",
+            rel: ["noreferrer"],
+          },
+        ],
       ],
     }),
     shikiConfig: {
