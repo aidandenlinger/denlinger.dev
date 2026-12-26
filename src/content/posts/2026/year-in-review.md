@@ -403,7 +403,8 @@ to be so far from family and outside of California.
 
 I went to Costa Rica this year
 for a $DAYJOB offsite!
-This was my first international trip ever,
+This was my first time flying for work,
+let alone traveling internationally,
 and as with many things
 my preparations had me all stressed out
 about forgetting something
