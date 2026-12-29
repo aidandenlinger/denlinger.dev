@@ -70,6 +70,12 @@ const rssHref = getAssetPath("rss.xml");
     <meta property="twitter:description" content={description} />
     <meta property="twitter:image" content={socialImageURL} />
 
+    <!-- Bing Opt Out of AI Training -->
+    <!-- Bing starts respecting __usage_ai-training in Feb 2027, this can be removed then -->
+    <!-- https://www.bing.com/webmasters/help/new-ai-preferences-2t1cc16d -->
+    <!-- https://www.bing.com/webmasters/help/robots-meta-tags-and-attributes-that-bing-supports-5198d240 -->
+    <meta name="robots" content="noarchive" />
+
     <!-- RSS autodiscovery -->
     <link
       rel="alternate"
